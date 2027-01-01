@@ -27,14 +27,14 @@ interface LessonRunnerProps {
   onOpenSettings: () => void;
 }
 
-/** Render lightweight **bold** and `code` inline formatting safely as React nodes. */
+/** Render lightweight **bold** (including nested `code`), *italic*, and `code` inline formatting safely as React nodes. */
 function renderInline(text: string): React.ReactNode {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
-  return parts.map((part, i) => {
+  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/g);
+  return tokens.map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
         <strong key={i} className="font-bold text-ink">
-          {part.slice(2, -2)}
+          {renderInline(part.slice(2, -2))}
         </strong>
       );
     }
@@ -46,6 +46,13 @@ function renderInline(text: string): React.ReactNode {
         >
           {part.slice(1, -1)}
         </code>
+      );
+    }
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      return (
+        <em key={i} className="italic text-ink">
+          {part.slice(1, -1)}
+        </em>
       );
     }
     return part;
