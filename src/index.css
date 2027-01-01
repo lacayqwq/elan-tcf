@@ -1,0 +1,150 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-paper: #FBF9F5;
+  --color-card: #FFFFFF;
+  --color-ink: #18202C;
+  --color-ink-muted: #5A6475;
+  --color-cobalt: #1E40AF;
+  --color-cobalt-dark: #173080;
+  --color-cobalt-soft: #EEF2FF;
+  --color-terracotta: #D95D39;
+  --color-terracotta-soft: #FDF2EE;
+  --color-sage: #1F8A5B;
+  --color-sage-soft: #ECFDF5;
+  --color-gold: #D98A1F;
+  --color-gold-soft: #FEF8EC;
+  --color-border: #E8E3DA;
+  --color-surface: #F4F0E8;
+}
+
+.dark {
+  color-scheme: dark;
+  --color-paper: #0F141D;
+  --color-card: #171E2B;
+  --color-surface: #1F293A;
+  --color-ink: #F1F5F9;
+  --color-ink-muted: #94A3B8;
+  --color-border: #2A3548;
+  --color-cobalt: #60A5FA;
+  --color-cobalt-dark: #3B82F6;
+  --color-cobalt-soft: #1E2942;
+  --color-terracotta: #F07B56;
+  --color-terracotta-soft: #311E1A;
+  --color-sage: #34D399;
+  --color-sage-soft: #132C24;
+  --color-gold: #FBBF24;
+  --color-gold-soft: #302514;
+}
+
+/* Ensure crisp contrast when white text sits on primary cobalt/sage/terracotta fills in dark mode */
+.dark .bg-cobalt {
+  background-color: #2563EB;
+}
+.dark .hover\:bg-cobalt-dark:hover {
+  background-color: #1D4ED8;
+}
+.dark .bg-sage {
+  background-color: #059669;
+}
+.dark .bg-terracotta {
+  background-color: #C2410C;
+}
+.dark .bg-ink {
+  background-color: #1E293B;
+}
+
+:root {
+  color-scheme: light;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.font-fr {
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+  letter-spacing: -0.005em;
+}
+
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #D8D1C5;
+  border-radius: 9999px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #B9B0A0;
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(30, 64, 175, 0.35);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(30, 64, 175, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(30, 64, 175, 0);
+  }
+}
+
+.speaking-pulse {
+  animation: pulse-ring 1.3s ease-out infinite;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}

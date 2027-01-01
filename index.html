@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1E40AF" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Élan TCF" />
+    <meta name="description" content="零基础直通法语 TCF TP B2 学习应用：拼音拼读、A0-B2 阶梯课、SM-2 词卡、听写跟读、阴阳性特训、动词变位与 TCF 模考。" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.json" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('elan_tcf_state_v1');
+          var theme = raw ? (JSON.parse(raw).theme || 'system') : 'system';
+          var dark = theme === 'dark' || (theme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+    <title>Élan TCF · 零基础法语 TCF B2</title>
+  </head>
+  <body class="bg-paper text-ink antialiased selection:bg-cobalt/15 selection:text-cobalt">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
