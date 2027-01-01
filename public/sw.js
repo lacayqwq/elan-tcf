@@ -1,4 +1,4 @@
-const CACHE_NAME = 'elan-tcf-v3';
+const CACHE_NAME = 'elan-tcf-v4';
 const APP_SHELL = [
   './',
   './index.html',

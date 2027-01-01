@@ -30,12 +30,28 @@ export interface PhonicsRule {
   examples: { fr: string; ipa: string; zh: string }[];
 }
 
+export interface LessonTable {
+  caption?: string;
+  headers: string[];
+  rows: string[][];
+}
+
+export interface LessonContrast {
+  wrong: string;
+  right: string;
+  why: string;
+}
+
 export interface LessonCard {
   id: string;
   title: string;
   badge?: string;
   body: string;
+  keyPoints?: string[];
+  table?: LessonTable;
   highlightRule?: string;
+  contrasts?: LessonContrast[];
+  tcfTip?: string;
   examples: {
     fr: string;
     ipa?: string;
@@ -70,6 +86,8 @@ export interface Lesson {
   durationMin: number;
   xpReward: number;
   tcfTag?: string;
+  objectives?: string[];
+  summaryTakeaways?: string[];
   cards: LessonCard[];
   exercises: LessonExercise[];
 }
