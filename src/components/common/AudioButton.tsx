@@ -11,6 +11,8 @@ interface AudioButtonProps {
   variant?: 'primary' | 'soft' | 'ghost';
   className?: string;
   onPlayed?: () => void;
+  onEnded?: () => void;
+  onError?: () => void;
   disabled?: boolean;
 }
 
@@ -22,6 +24,8 @@ export const AudioButton: React.FC<AudioButtonProps> = ({
   variant = 'soft',
   className = '',
   onPlayed,
+  onEnded,
+  onError,
   disabled = false,
 }) => {
   const { state } = useApp();
@@ -34,25 +38,32 @@ export const AudioButton: React.FC<AudioButtonProps> = ({
     if (speakingMode === mode) {
       stopSpeaking();
       setSpeakingMode('none');
+      onEnded?.();
       return;
     }
 
     setErrorMsg(null);
     const rate = mode === 'slow' ? 0.68 : state.tts.rate || 0.85;
     setSpeakingMode(mode);
-    onPlayed?.();
     const ok = speakFrench(text, {
       rate,
       voiceURI: state.tts.voiceURI,
       onStart: () => setSpeakingMode(mode),
-      onEnd: () => setSpeakingMode('none'),
+      onEnd: () => {
+        setSpeakingMode('none');
+        onEnded?.();
+      },
       onError: (msg) => {
         setSpeakingMode('none');
         setErrorMsg(msg);
+        onError?.();
       },
     });
-    if (!ok) {
+    if (ok) {
+      onPlayed?.();
+    } else {
       setSpeakingMode('none');
+      onError?.();
     }
   };
 

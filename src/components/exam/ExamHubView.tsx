@@ -61,10 +61,12 @@ export const ExamHubView: React.FC<ExamHubViewProps> = ({
     const co = sampleBySection('CO', 8);
     const msl = sampleBySection('MSL', 8);
     const ce = sampleBySection('CE', 8);
+    const questions = [...co, ...msl, ...ce];
+    if (questions.length === 0) return;
     onStartExam({
       title: 'TCF TP 全真诊断模考 (24题)',
       mode: 'mock',
-      questions: [...co, ...msl, ...ce],
+      questions,
       timeLimitSec: 25 * 60,
     });
   };
@@ -73,6 +75,7 @@ export const ExamHubView: React.FC<ExamHubViewProps> = ({
     const filtered = ALL_TCF_QUESTIONS.filter(
       (q) => q.section === section && (practiceLevel === 'ALL' || q.level === practiceLevel)
     );
+    if (filtered.length === 0) return;
     const levelLabel = practiceLevel === 'ALL' ? '全级别' : practiceLevel;
     onStartExam({
       title: `${SECTION_META[section].label} (${section}) · ${levelLabel}`,
@@ -92,19 +95,19 @@ export const ExamHubView: React.FC<ExamHubViewProps> = ({
       id: 'CO',
       icon: Headphones,
       color: 'bg-cobalt-soft text-cobalt',
-      desc: '车站广播、对话、电台访谈（50 题）',
+      desc: '车站广播、对话、电台访谈',
     },
     {
       id: 'MSL',
       icon: SlidersHorizontal,
       color: 'bg-gold-soft text-gold',
-      desc: '阴阳性、时态配合、关系代词、虚拟式（50 题）',
+      desc: '阴阳性、时态配合、关系代词、虚拟式',
     },
     {
       id: 'CE',
       icon: BookOpenText,
       color: 'bg-sage-soft text-sage',
-      desc: '短信、公告、邮件、新闻与B2社论（50 题）',
+      desc: '短信、公告、邮件、新闻与 B2 社论',
     },
   ];
 

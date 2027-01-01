@@ -21,6 +21,7 @@ const PREFERRED_VOICE_HINTS = [
 ];
 
 let cachedVoices: SpeechSynthesisVoice[] = [];
+let activeUtterance: SpeechSynthesisUtterance | null = null;
 const listeners = new Set<() => void>();
 
 function refreshVoices(): void {
@@ -72,6 +73,7 @@ export function getFrenchVoices(): FrenchVoiceOption[] {
 
 export function stopSpeaking(): void {
   if (!isTtsSupported()) return;
+  activeUtterance = null;
   try {
     window.speechSynthesis.cancel();
   } catch {
@@ -99,6 +101,7 @@ export function speakFrench(text: string, options: SpeakOptions = {}): boolean {
   try {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(cleaned);
+    activeUtterance = utterance;
     utterance.lang = 'fr-FR';
     utterance.rate = Math.min(1.3, Math.max(0.55, options.rate ?? 0.85));
     utterance.pitch = 1;
@@ -122,8 +125,12 @@ export function speakFrench(text: string, options: SpeakOptions = {}): boolean {
     }
 
     utterance.onstart = () => options.onStart?.();
-    utterance.onend = () => options.onEnd?.();
+    utterance.onend = () => {
+      if (activeUtterance === utterance) activeUtterance = null;
+      options.onEnd?.();
+    };
     utterance.onerror = (ev) => {
+      if (activeUtterance === utterance) activeUtterance = null;
       // 'canceled' and 'interrupted' happen normally when user replays or navigates away
       if (ev.error === 'canceled' || ev.error === 'interrupted') {
         options.onEnd?.();
@@ -135,6 +142,7 @@ export function speakFrench(text: string, options: SpeakOptions = {}): boolean {
     window.speechSynthesis.speak(utterance);
     return true;
   } catch {
+    activeUtterance = null;
     options.onError?.('语音播放出现异常');
     return false;
   }

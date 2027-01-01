@@ -47,12 +47,13 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({
   const { addMistake } = useApp();
   const [index, setIndex] = useState(0);
   const [selectedMap, setSelectedMap] = useState<Record<string, number>>({});
-  const [playedOnceMap, setPlayedOnceMap] = useState<Record<string, number>>({});
+  const [audioStatusMap, setAudioStatusMap] = useState<Record<string, 'idle' | 'playing' | 'done'>>({});
   const [revealedMap, setRevealedMap] = useState<Record<string, boolean>>({});
   const [showNav, setShowNav] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [remainingSec, setRemainingSec] = useState(timeLimitSec ?? 0);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
+  const [confirmExit, setConfirmExit] = useState(false);
 
   const current = questions[index];
   const answeredCount = Object.keys(selectedMap).length;
@@ -123,12 +124,52 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remainingSec, timeLimitSec]);
 
-  if (!current) return null;
+  if (!current) {
+    return (
+      <div className="min-h-screen bg-paper flex items-center justify-center p-4">
+        <div className="w-full max-w-sm rounded-3xl bg-card border border-border p-6 text-center shadow-sm space-y-4">
+          <h2 className="text-lg font-bold text-ink">当前测验没有可用题目</h2>
+          <p className="text-sm text-ink-muted">请返回模考中心重新选择试卷或筛选难度。</p>
+          <button
+            type="button"
+            onClick={() => {
+              stopSpeaking();
+              onExit();
+            }}
+            className="w-full py-3 rounded-2xl bg-cobalt text-white text-sm font-semibold hover:bg-cobalt-dark cursor-pointer"
+          >
+            返回模考中心
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const picked = selectedMap[current.id];
   const isRevealed = mode === 'practice' && Boolean(revealedMap[current.id]);
-  const coPlayCount = playedOnceMap[current.id] || 0;
-  const coLocked = mode === 'mock' && coPlayCount >= 1;
+  const audioStatus = audioStatusMap[current.id] ?? 'idle';
+  const coLocked = mode === 'mock' && audioStatus === 'done';
+
+  const finalizeActiveAudioIfMock = () => {
+    if (mode === 'mock' && audioStatusMap[current.id] === 'playing') {
+      setAudioStatusMap((prev) => ({ ...prev, [current.id]: 'done' }));
+    }
+    stopSpeaking();
+  };
+
+  const navigateTo = (targetIndex: number) => {
+    finalizeActiveAudioIfMock();
+    setIndex(targetIndex);
+  };
+
+  const handleRequestExit = () => {
+    if (answeredCount > 0) {
+      setConfirmExit(true);
+    } else {
+      stopSpeaking();
+      onExit();
+    }
+  };
 
   const handleSelectOption = (optIdx: number) => {
     if (isRevealed) return;
@@ -139,8 +180,28 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({
   };
 
   const handleAudioPlayed = () => {
-    setPlayedOnceMap((prev) => ({ ...prev, [current.id]: (prev[current.id] || 0) + 1 }));
+    setAudioStatusMap((prev) => ({ ...prev, [current.id]: 'playing' }));
   };
+
+  const handleAudioEnded = () => {
+    setAudioStatusMap((prev) => ({
+      ...prev,
+      [current.id]: mode === 'mock' ? 'done' : 'idle',
+    }));
+  };
+
+  const handleAudioError = () => {
+    setAudioStatusMap((prev) => ({ ...prev, [current.id]: 'idle' }));
+  };
+
+  const coButtonLabel =
+    mode === 'mock'
+      ? audioStatus === 'done'
+        ? '已播完 (1/1)'
+        : audioStatus === 'playing'
+          ? '正在播放…（点击结束）'
+          : '播放听力音频'
+      : '播放听力音频';
 
   const DocIcon =
     current.docType === 'sms'
@@ -157,10 +218,7 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
-              onClick={() => {
-                stopSpeaking();
-                onExit();
-              }}
+              onClick={handleRequestExit}
               className="p-2 -ml-2 rounded-xl text-ink-muted hover:text-ink hover:bg-surface cursor-pointer"
               aria-label="退出"
             >
@@ -213,8 +271,17 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({
       {showNav && (
         <div className="bg-card border-b border-border px-4 py-3 animate-fade-up">
           <div className="max-w-3xl mx-auto">
-            <div className="text-xs text-ink-muted mb-2">快速跳转题目（蓝色为已答，高亮为当前）</div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="text-xs text-ink-muted">快速跳转题目（蓝色为已答，高亮为当前）</div>
+              <button
+                type="button"
+                onClick={() => setShowNav(false)}
+                className="text-xs font-semibold text-cobalt hover:underline cursor-pointer shrink-0"
+              >
+                收起
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto pr-1">
               {questions.map((q, i) => {
                 const answered = selectedMap[q.id] !== undefined;
                 const active = i === index;
@@ -223,8 +290,7 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({
                     key={q.id}
                     type="button"
                     onClick={() => {
-                      stopSpeaking();
-                      setIndex(i);
+                      navigateTo(i);
                       setShowNav(false);
                     }}
                     className={`w-9 h-9 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
@@ -245,7 +311,7 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({
       )}
 
       {/* Body */}
-      <main className="flex-1 w-full max-w-3xl mx-auto px-4 py-6 pb-28 space-y-5 animate-fade-up" key={current.id}>
+      <main className="flex-1 w-full max-w-3xl mx-auto px-4 py-6 pb-32 space-y-5 animate-fade-up" key={current.id}>
         <div className="flex items-center flex-wrap gap-2">
           <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-cobalt text-white">
             {current.section} · {SECTION_META[current.section].label}
@@ -286,12 +352,14 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({
             <div className="flex justify-center">
               <AudioButton
                 text={current.audioScript}
-                label={coLocked ? '已播完 (1/1)' : '播放听力音频'}
+                label={coButtonLabel}
                 variant="primary"
                 size="lg"
                 showSlow={mode === 'practice'}
                 disabled={coLocked}
                 onPlayed={handleAudioPlayed}
+                onEnded={handleAudioEnded}
+                onError={handleAudioError}
               />
             </div>
             {isRevealed && (
@@ -429,10 +497,7 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({
           <button
             type="button"
             disabled={index === 0}
-            onClick={() => {
-              stopSpeaking();
-              setIndex((i) => Math.max(0, i - 1));
-            }}
+            onClick={() => navigateTo(Math.max(0, index - 1))}
             className="px-4 py-3 rounded-xl border border-border text-sm font-medium text-ink-muted hover:text-ink disabled:opacity-40 cursor-pointer"
           >
             上一题
@@ -441,10 +506,7 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({
           {index < questions.length - 1 ? (
             <button
               type="button"
-              onClick={() => {
-                stopSpeaking();
-                setIndex((i) => i + 1);
-              }}
+              onClick={() => navigateTo(index + 1)}
               className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-cobalt text-white text-sm font-semibold hover:bg-cobalt-dark cursor-pointer"
             >
               <span>下一题</span>
@@ -462,6 +524,38 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({
           )}
         </div>
       </footer>
+
+      {/* Exit confirm modal */}
+      {confirmExit && (
+        <div className="fixed inset-0 z-50 bg-ink/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-3xl bg-card border border-border p-6 shadow-xl space-y-4 animate-fade-up">
+            <h3 className="text-lg font-bold text-ink">确认退出测验？</h3>
+            <p className="text-sm text-ink-muted leading-relaxed">
+              当前已作答 <strong className="text-ink">{answeredCount}</strong> / {questions.length} 题，退出后本次答题进度不会保存。
+            </p>
+            <div className="flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => setConfirmExit(false)}
+                className="flex-1 py-2.5 rounded-xl border border-border text-sm font-medium text-ink cursor-pointer"
+              >
+                继续作答
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  stopSpeaking();
+                  setConfirmExit(false);
+                  onExit();
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-terracotta text-white text-sm font-semibold hover:opacity-95 cursor-pointer"
+              >
+                确认退出
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Submit confirm modal */}
       {confirmSubmit && (

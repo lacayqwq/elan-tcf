@@ -1,41 +1,43 @@
-import React, { lazy, Suspense, useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { ExamAttempt, Lesson, MainTab } from './types';
 import { AppShell } from './components/layout/AppShell';
 import { LearnView } from './components/learn/LearnView';
+import { ModuleErrorBoundary } from './components/common/ModuleErrorBoundary';
+import { lazyWithRetry } from './utils/lazyWithRetry';
 import type { ActiveExamConfig } from './components/exam/ExamHubView';
 
-const LessonRunner = lazy(() =>
+const LessonRunner = lazyWithRetry(() =>
   import('./components/learn/LessonRunner').then((m) => ({ default: m.LessonRunner }))
 );
-const PhonicsLabModal = lazy(() =>
+const PhonicsLabModal = lazyWithRetry(() =>
   import('./components/learn/PhonicsLabModal').then((m) => ({ default: m.PhonicsLabModal }))
 );
-const VocabVerbsView = lazy(() =>
+const VocabVerbsView = lazyWithRetry(() =>
   import('./components/vocab/VocabVerbsView').then((m) => ({ default: m.VocabVerbsView }))
 );
-const ListenHubView = lazy(() =>
+const ListenHubView = lazyWithRetry(() =>
   import('./components/listen/ListenHubView').then((m) => ({ default: m.ListenHubView }))
 );
-const ExamHubView = lazy(() =>
+const ExamHubView = lazyWithRetry(() =>
   import('./components/exam/ExamHubView').then((m) => ({ default: m.ExamHubView }))
 );
-const ExamRunner = lazy(() =>
+const ExamRunner = lazyWithRetry(() =>
   import('./components/exam/ExamRunner').then((m) => ({ default: m.ExamRunner }))
 );
-const ExamReport = lazy(() =>
+const ExamReport = lazyWithRetry(() =>
   import('./components/exam/ExamReport').then((m) => ({ default: m.ExamReport }))
 );
-const MistakeBook = lazy(() =>
+const MistakeBook = lazyWithRetry(() =>
   import('./components/exam/MistakeBook').then((m) => ({ default: m.MistakeBook }))
 );
-const ProfileView = lazy(() =>
+const ProfileView = lazyWithRetry(() =>
   import('./components/profile/ProfileView').then((m) => ({ default: m.ProfileView }))
 );
-const AiTutorModal = lazy(() =>
+const AiTutorModal = lazyWithRetry(() =>
   import('./components/common/AiTutorModal').then((m) => ({ default: m.AiTutorModal }))
 );
-const OnboardingModal = lazy(() =>
+const OnboardingModal = lazyWithRetry(() =>
   import('./components/common/OnboardingModal').then((m) => ({ default: m.OnboardingModal }))
 );
 
@@ -69,42 +71,54 @@ const AppInner: React.FC = () => {
   // Fullscreen Lesson Runner
   if (activeLesson) {
     return (
-      <Suspense fallback={<ViewFallback />}>
-        <LessonRunner
-          lesson={activeLesson}
-          onExit={() => setActiveLesson(null)}
-          onOpenSettings={openSettings}
-        />
-        {aiTutorOpen && (
-          <AiTutorModal
-            open={aiTutorOpen}
-            onClose={() => setAiTutorOpen(false)}
+      <ModuleErrorBoundary
+        resetKey={activeLesson.id}
+        moduleName="阶梯课程"
+        onBack={() => setActiveLesson(null)}
+      >
+        <Suspense fallback={<ViewFallback />}>
+          <LessonRunner
+            lesson={activeLesson}
+            onExit={() => setActiveLesson(null)}
             onOpenSettings={openSettings}
           />
-        )}
-      </Suspense>
+          {aiTutorOpen && (
+            <AiTutorModal
+              open={aiTutorOpen}
+              onClose={() => setAiTutorOpen(false)}
+              onOpenSettings={openSettings}
+            />
+          )}
+        </Suspense>
+      </ModuleErrorBoundary>
     );
   }
 
   // Fullscreen Exam Runner
   if (activeExam) {
     return (
-      <Suspense fallback={<ViewFallback />}>
-        <ExamRunner
-          title={activeExam.title}
-          mode={activeExam.mode}
-          questions={activeExam.questions}
-          timeLimitSec={activeExam.timeLimitSec}
-          onFinish={(attempt) => {
-            saveExamAttempt(attempt);
-            setActiveExam(null);
-            setViewingReport(attempt);
-            setActiveTab('exam');
-          }}
-          onExit={() => setActiveExam(null)}
-          onOpenSettings={openSettings}
-        />
-      </Suspense>
+      <ModuleErrorBoundary
+        resetKey={activeExam.title}
+        moduleName="TCF 模考"
+        onBack={() => setActiveExam(null)}
+      >
+        <Suspense fallback={<ViewFallback />}>
+          <ExamRunner
+            title={activeExam.title}
+            mode={activeExam.mode}
+            questions={activeExam.questions}
+            timeLimitSec={activeExam.timeLimitSec}
+            onFinish={(attempt) => {
+              saveExamAttempt(attempt);
+              setActiveExam(null);
+              setViewingReport(attempt);
+              setActiveTab('exam');
+            }}
+            onExit={() => setActiveExam(null)}
+            onOpenSettings={openSettings}
+          />
+        </Suspense>
+      </ModuleErrorBoundary>
     );
   }
 
@@ -121,56 +135,70 @@ const AppInner: React.FC = () => {
         }}
         onOpenAiTutor={() => setAiTutorOpen(true)}
       >
-        <Suspense fallback={<ViewFallback />}>
-          {activeTab === 'learn' && (
-            <LearnView
-              onStartLesson={(lesson) => setActiveLesson(lesson)}
-              onOpenPhonics={() => setPhonicsOpen(true)}
-              onNavigateTab={(tab) => setActiveTab(tab)}
-            />
-          )}
-
-          {activeTab === 'vocab' && <VocabVerbsView />}
-
-          {activeTab === 'listen' && <ListenHubView />}
-
-          {activeTab === 'exam' &&
-            (viewingReport ? (
-              <ExamReport
-                attempt={viewingReport}
-                onBack={() => setViewingReport(null)}
-                onOpenSettings={openSettings}
+        <ModuleErrorBoundary
+          resetKey={`${activeTab}:${viewingReport?.id ?? ''}:${showMistakeBook ? '1' : '0'}`}
+          moduleName={activeTab === 'exam' ? 'TCF 模考' : '学习模块'}
+        >
+          <Suspense fallback={<ViewFallback />}>
+            {activeTab === 'learn' && (
+              <LearnView
+                onStartLesson={(lesson) => setActiveLesson(lesson)}
+                onOpenPhonics={() => setPhonicsOpen(true)}
+                onNavigateTab={(tab) => setActiveTab(tab)}
               />
-            ) : showMistakeBook ? (
-              <MistakeBook
-                onBack={() => setShowMistakeBook(false)}
-                onOpenSettings={openSettings}
-              />
-            ) : (
-              <ExamHubView
-                onStartExam={(cfg) => setActiveExam(cfg)}
-                onViewReport={(attempt) => setViewingReport(attempt)}
-                onOpenMistakes={() => setShowMistakeBook(true)}
-              />
-            ))}
+            )}
 
-          {activeTab === 'profile' && <ProfileView />}
-        </Suspense>
+            {activeTab === 'vocab' && <VocabVerbsView />}
+
+            {activeTab === 'listen' && <ListenHubView />}
+
+            {activeTab === 'exam' &&
+              (viewingReport ? (
+                <ExamReport
+                  attempt={viewingReport}
+                  onBack={() => setViewingReport(null)}
+                  onOpenSettings={openSettings}
+                />
+              ) : showMistakeBook ? (
+                <MistakeBook
+                  onBack={() => setShowMistakeBook(false)}
+                  onOpenSettings={openSettings}
+                />
+              ) : (
+                <ExamHubView
+                  onStartExam={(cfg) => setActiveExam(cfg)}
+                  onViewReport={(attempt) => setViewingReport(attempt)}
+                  onOpenMistakes={() => setShowMistakeBook(true)}
+                />
+              ))}
+
+            {activeTab === 'profile' && <ProfileView />}
+          </Suspense>
+        </ModuleErrorBoundary>
       </AppShell>
 
-      <Suspense fallback={null}>
-        {phonicsOpen && (
-          <PhonicsLabModal open={phonicsOpen} onClose={() => setPhonicsOpen(false)} />
-        )}
-        {aiTutorOpen && (
-          <AiTutorModal
-            open={aiTutorOpen}
-            onClose={() => setAiTutorOpen(false)}
-            onOpenSettings={openSettings}
-          />
-        )}
-        {!state.onboarded && <OnboardingModal />}
-      </Suspense>
+      <ModuleErrorBoundary
+        resetKey={`${phonicsOpen ? '1' : '0'}:${aiTutorOpen ? '1' : '0'}:${!state.onboarded ? '1' : '0'}`}
+        moduleName="弹窗组件"
+        onBack={() => {
+          setPhonicsOpen(false);
+          setAiTutorOpen(false);
+        }}
+      >
+        <Suspense fallback={null}>
+          {phonicsOpen && (
+            <PhonicsLabModal open={phonicsOpen} onClose={() => setPhonicsOpen(false)} />
+          )}
+          {aiTutorOpen && (
+            <AiTutorModal
+              open={aiTutorOpen}
+              onClose={() => setAiTutorOpen(false)}
+              onOpenSettings={openSettings}
+            />
+          )}
+          {!state.onboarded && <OnboardingModal />}
+        </Suspense>
+      </ModuleErrorBoundary>
     </>
   );
 };
